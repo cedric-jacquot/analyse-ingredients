@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Analyseur d'Additifs</title>
+<title>Analyseur d'Additifs — Base Vérifiée UFC-Que Choisir</title>
 <style>
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -13,7 +13,7 @@
     padding: 20px;
   }
   .container {
-    max-width: 800px;
+    max-width: 900px;
     margin: 0 auto;
     background: #ffffff;
     padding: 24px;
@@ -27,7 +27,7 @@
   }
   textarea {
     width: 100%;
-    height: 110px;
+    height: 120px;
     padding: 12px;
     border: 1px solid #cbd5e1;
     border-radius: 8px;
@@ -44,6 +44,7 @@
   }
   .actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
     margin-bottom: 20px;
   }
@@ -91,22 +92,24 @@
     font-weight: 600;
     font-size: 12px;
     color: white;
+    white-space: nowrap;
   }
-  .note-1 { background-color: #16a34a; } /* Vert : Acceptable */
-  .note-2 { background-color: #eab308; color: #1e293b; } /* Jaune : Tolérable */
-  .note-3 { background-color: #ea580c; } /* Orange : Peu recommandable */
-  .note-4 { background-color: #dc2626; } /* Rouge : À éviter */
-  .note-0 { background-color: #94a3b8; } /* Gris : Non classé */
+  .note-1 { background-color: #16a34a; }
+  .note-2 { background-color: #eab308; color: #1e293b; }
+  .note-3 { background-color: #ea580c; }
+  .note-4 { background-color: #dc2626; }
+  .note-0 { background-color: #94a3b8; }
 </style>
 </head>
 <body>
 
 <div class="container">
-  <h2>Analyseur d'additifs (Échelle type UFC-Que Choisir)</h2>
-  <textarea id="ingredientsInput" placeholder="Collez ici la liste des ingrédients séparés par des virgules ou des points-virgules...">Eau, jus de fruits à base de concentrés 11,9% (fruits rouges 8,5% : sureau 5,2%, fraise 1,6%, groseille 1,4%, cassis 0,2%, framboise 0,1% citron) ; acidifiant : acide citrique ; fibre alimentaire : dextrine ; arôme naturel ; épaississant : gomme xanthane ; édulcorants : sucralose, glycosides de stéviol issus de Stevia ; arôme naturel de vanille ; conservateur : sorbate de potassium.</textarea>
+  <h2>Analyseur d'additifs (Grille UFC-Que Choisir vérifiée)</h2>
+  <textarea id="ingredientsInput" placeholder="Collez ici la liste brute des ingrédients...">Ingrédients : LAIT écrémé réhydraté, CRÈME (12%), sucre, sirop de glucose, eau, cacao maigre en poudre1 (7,5%), sirop de glucose-fructose, BEURRE concentré, pâte de cacao1 (2%), LACTOSE et protéines de LAIT, émulsifiants (mono- et diglycérides d'acides gras, lécithines), beurre de cacao1 (0,2%), stabilisants (farine de graines de caroube, gomme guar, gomme Tara), sel, arôme naturel, arôme naturel de vanille. Peut contenir : BLÉ, ŒUFS, NOISETTES, NOIX DE PÉCAN, PISTACHES. 1Le cacao certifié Rainforest Alliance est mélangé avec du cacao non-certifié lors de sa préparation (bilan de masse).</textarea>
   
   <div class="actions">
-    <button onclick="analyser()">Analyser les ingrédients</button>
+    <button onclick="analyser(false)">Analyser (ordre de l'étiquette)</button>
+    <button class="secondary" onclick="analyser(true)">Trier par risque (4 → 1)</button>
     <button class="secondary" onclick="effacer()">Effacer</button>
   </div>
 
@@ -115,74 +118,116 @@
 
 <script>
 const baseAdditifs = [
-  { mots: ["acide citrique", "e330"], note: 1, label: "1 - Acceptable", info: "Acidifiant courant sans réserve particulière." },
-  { mots: ["acide ascorbique", "e300"], note: 1, label: "1 - Acceptable", info: "Vitamine C, antioxydant sans danger." },
-  { mots: ["lécithine", "e322"], note: 1, label: "1 - Acceptable", info: "Émulsifiant courant bien toléré." },
-  { mots: ["pectine", "e440"], note: 1, label: "1 - Acceptable", info: "Gélifiant naturel issu des fruits." },
-  { mots: ["carbonate de sodium", "e500"], note: 1, label: "1 - Acceptable", info: "Bicarbonate de soude, sans risque." },
-  
-  { mots: ["gomme xanthane", "e415"], note: 2, label: "2 - Tolérable", info: "Peut causer des ballonnements à forte dose." },
-  { mots: ["sorbate de potassium", "e202"], note: 2, label: "2 - Tolérable", info: "Conservateur toléré, à limiter en consommation globale." },
-  { mots: ["gomme guar", "e412"], note: 2, label: "2 - Tolérable", info: "Épaississant pouvant provoquer des troubles digestifs." },
-  { mots: ["amidon modifié", "e14"], note: 2, label: "2 - Tolérable", info: "Épaississant industriel sans toxicité avérée." },
-  { mots: ["mono- et diglycérides", "e471"], note: 2, label: "2 - Tolérable", info: "Émulsifiant suspecté d'altérer la barrière intestinale." },
+  // NIVEAU 1 : ACCEPTABLE (Vert)
+  { nom: "Acide ascorbique (E300)", mots: ["acide ascorbique", "e300"], note: 1, label: "1 - Acceptable", info: "Vitamine C, antioxydant sans danger." },
+  { nom: "Acide citrique (E330)", mots: ["acide citrique", "e330"], note: 1, label: "1 - Acceptable", info: "Acidifiant courant sans réserve particulière." },
+  { nom: "Carbonates d'ammonium (E503)", mots: ["carbonate d'ammonium", "carbonates d'ammonium", "e503"], note: 1, label: "1 - Acceptable", info: "Poudre à lever sans réserve particulière." },
+  { nom: "Carbonates de potassium (E501)", mots: ["carbonate de potassium", "carbonates de potassium", "e501"], note: 1, label: "1 - Acceptable", info: "Régulateur d'acidité acceptable." },
 
-  { mots: ["sucralose", "e955"], note: 3, label: "3 - Peu recommandable", info: "Édulcorant intense : impact suspecté sur le microbiote et le métabolisme." },
-  { mots: ["stéviol", "stevia", "e960"], note: 3, label: "3 - Peu recommandable", info: "Édulcorant intense : aucun bénéfice prouvé, risque de dépassement de DJA." },
-  { mots: ["aspartame", "e951"], note: 3, label: "3 - Peu recommandable", info: "Édulcorant controversé, classé cancérogène possible (CIRC)." },
-  { mots: ["acésulfame", "e950"], note: 3, label: "3 - Peu recommandable", info: "Édulcorant intense déconseillé." },
-  { mots: ["carraghénane", "e407"], note: 3, label: "3 - Peu recommandable", info: "Suspecté de favoriser l'inflammation intestinale." },
-  { mots: ["carboxyméthylcellulose", "e466"], note: 3, label: "3 - Peu recommandable", info: "Émulsifiant perturbant la flore intestinale." },
+  // NIVEAU 2 : TOLÉRABLE (Jaune)
+  { nom: "Lécithines (E322)", mots: ["lécithine", "e322"], note: 2, label: "2 - Tolérable", info: "Émulsifiant à consommer avec modération (études récentes sur les émulsifiants et le microbiote)." },
+  { nom: "Farine de graines de caroube (E410)", mots: ["caroube", "e410"], note: 2, label: "2 - Tolérable", info: "Épaississant toléré ; prudence sur l'ensemble des gommes et émulsifiants." },
+  { nom: "Gomme guar (E412)", mots: ["gomme guar", "e412"], note: 2, label: "2 - Tolérable", info: "Épaississant pouvant provoquer des troubles digestifs." },
+  { nom: "Gomme xanthane (E415)", mots: ["gomme xanthane", "e415"], note: 2, label: "2 - Tolérable", info: "Peut causer des ballonnements et inconforts digestifs à forte dose." },
+  { nom: "Gomme Tara (E417)", mots: ["gomme tara", "e417"], note: 2, label: "2 - Tolérable", info: "Épaississant toléré (famille des gommes à modérer)." },
+  { nom: "Pectines (E440)", mots: ["pectine", "e440"], note: 2, label: "2 - Tolérable", info: "Gélifiant issu des fruits, classé tolérable (avec précaution)." },
+  { nom: "Sorbate de potassium (E202)", mots: ["sorbate de potassium", "e202"], note: 2, label: "2 - Tolérable", info: "Conservateur toléré, mais une forte consommation globale de conservateurs est surveillée." },
+  { nom: "Carbonates de sodium (E500)", mots: ["carbonate de sodium", "carbonates de sodium", "bicarbonate de sodium", "e500"], note: 2, label: "2 - Tolérable", info: "Poudre à lever / régulateur d'acidité toléré." },
+  { nom: "Amidons modifiés (E14xx)", mots: ["amidon modifié", "amidons modifiés", "e1404", "e1410", "e1412", "e1413", "e1414", "e1420", "e1422", "e1440", "e1442", "e1450", "e1451", "e1452"], note: 2, label: "2 - Tolérable", info: "Épaississant industriel toléré (avec précaution)." },
 
-  { mots: ["nitrite de sodium", "e250"], note: 4, label: "4 - À éviter", info: "Favorise la formation de composés cancérogènes dans l'intestin." },
-  { mots: ["nitrate de potassium", "e252"], note: 4, label: "4 - À éviter", info: "Se transforme en nitrites dans l'organisme (risque cancérogène)." },
-  { mots: ["dioxyde de titane", "e171"], note: 4, label: "4 - À éviter", info: "Nanoparticules génotoxiques (interdit dans l'alimentation en UE)." },
-  { mots: ["tartrazine", "e102"], note: 4, label: "4 - À éviter", info: "Colorant azoïque lié à l'hyperactivité chez l'enfant." },
-  { mots: ["rouge allura", "e129"], note: 4, label: "4 - À éviter", info: "Colorant azoïque à éviter, surtout chez les enfants." },
-  { mots: ["caramel ammoniacal", "e150c", "e150d"], note: 4, label: "4 - À éviter", info: "Contient des composés potentiellement cancérogènes." },
-  { mots: ["bha", "e320", "bht", "e321"], note: 4, label: "4 - À éviter", info: "Perturbateurs endocriniens suspectés." },
-  { mots: ["sulfite", "e220", "e221", "e222", "e223", "e224"], note: 4, label: "4 - À éviter", info: "Allergène, risque élevé de dépassement de la dose tolérable." }
+  // NIVEAU 3 : PEU RECOMMANDABLE (Orange)
+  { nom: "Mono- et diglycérides d'acides gras (E471)", mots: ["mono- et diglycérides", "mono et diglycérides", "monoglycérides", "diglycérides", "e471"], note: 3, label: "3 - Peu recommandable", info: "Émulsifiant suspecté d'altérer la barrière intestinale, le microbiote et d'augmenter le risque de cancers." },
+  { nom: "Esters de mono- et diglycérides (E472)", mots: ["e472", "esters acétiques", "esters lactiques", "esters citriques", "datem"], note: 3, label: "3 - Peu recommandable", info: "Famille des esters du glycérol déconseillée (risques cardiovasculaires et intestinaux)." },
+  { nom: "Diphosphates (E450)", mots: ["diphosphate", "diphosphates", "pyrophosphate", "e450"], note: 3, label: "3 - Peu recommandable", info: "Un apport excessif en phosphates augmente le risque cardiovasculaire et rénal." },
+  { nom: "Phosphates (E338-E452)", mots: ["acide phosphorique", "phosphate de", "phosphates de", "triphosphates", "polyphosphates", "e338", "e339", "e340", "e341", "e451", "e452"], note: 3, label: "3 - Peu recommandable", info: "Surcharge en phosphates néfaste pour les reins et le système cardiovasculaire." },
+  { nom: "Carraghénanes (E407 / E407a)", mots: ["carraghénane", "e407"], note: 3, label: "3 - Peu recommandable", info: "Suspecté de favoriser l'inflammation intestinale et les troubles métaboliques." },
+  { nom: "Polysorbates (E432-E436)", mots: ["polysorbate", "e432", "e433", "e434", "e435", "e436"], note: 3, label: "3 - Peu recommandable", info: "Émulsifiant perturbant fortement le microbiote intestinal." },
+  { nom: "Carboxyméthylcellulose (E466 / E468 / E469)", mots: ["carboxyméthylcellulose", "gomme de cellulose", "e466", "e468", "e469"], note: 3, label: "3 - Peu recommandable", info: "Émulsifiant perturbant la flore intestinale." },
+  { nom: "Sucralose (E955)", mots: ["sucralose", "e955"], note: 3, label: "3 - Peu recommandable", info: "Édulcorant intense : impact suspecté sur le microbiote et le métabolisme." },
+  { nom: "Glycosides de stéviol (E960)", mots: ["stéviol", "stevia", "e960"], note: 3, label: "3 - Peu recommandable", info: "Édulcorant intense : aucun bénéfice prouvé, risque de dépassement de DJA." },
+  { nom: "Aspartame (E951)", mots: ["aspartame", "e951"], note: 3, label: "3 - Peu recommandable", info: "Édulcorant controversé, classé cancérogène possible (CIRC)." },
+  { nom: "Acésulfame-K (E950)", mots: ["acésulfame", "e950"], note: 3, label: "3 - Peu recommandable", info: "Édulcorant intense déconseillé." },
+
+  // NIVEAU 4 : À ÉVITER (Rouge)
+  { nom: "Tartrate de stéaryle (E483)", mots: ["tartrate de stéaryle", "tartrate de stéaroyle", "e483"], note: 4, label: "4 - À éviter", info: "Émulsifiant à éviter." },
+  { nom: "Nitrite de sodium (E250 / E249)", mots: ["nitrite de sodium", "nitrite de potassium", "e249", "e250"], note: 4, label: "4 - À éviter", info: "Favorise la formation de composés cancérogènes dans l'intestin." },
+  { nom: "Nitrate de potassium / sodium (E251 / E252)", mots: ["nitrate de potassium", "nitrate de sodium", "e251", "e252"], note: 4, label: "4 - À éviter", info: "Se transforme en nitrites dans l'organisme (risque cancérogène)." },
+  { nom: "Acide benzoïque et benzoates (E210-E213)", mots: ["acide benzoïque", "benzoate de", "e210", "e211", "e212", "e213"], note: 4, label: "4 - À éviter", info: "Conservateurs allergisants, risque de formation de benzène." },
+  { nom: "Sulfites (E220-E228)", mots: ["sulfite", "disulfite", "métabisulfite", "anhydride sulfureux", "e220", "e221", "e222", "e223", "e224", "e226", "e227", "e228"], note: 4, label: "4 - À éviter", info: "Allergène, risque élevé de dépassement de la dose tolérable." },
+  { nom: "Dioxyde de titane (E171)", mots: ["dioxyde de titane", "e171"], note: 4, label: "4 - À éviter", info: "Nanoparticules génotoxiques (interdit dans l'alimentation en UE)." },
+  { nom: "Tartrazine (E102)", mots: ["tartrazine", "e102"], note: 4, label: "4 - À éviter", info: "Colorant azoïque lié à l'hyperactivité chez l'enfant." },
+  { nom: "Rouge Allura (E129)", mots: ["rouge allura", "e129"], note: 4, label: "4 - À éviter", info: "Colorant azoïque à éviter, surtout chez les enfants." },
+  { nom: "Caramel ammoniacal (E150c / E150d)", mots: ["caramel ammoniacal", "e150c", "e150d"], note: 4, label: "4 - À éviter", info: "Contient des composés potentiellement cancérogènes." },
+  { nom: "BHA / BHT (E320 / E321)", mots: ["bha", "e320", "bht", "e321"], note: 4, label: "4 - À éviter", info: "Perturbateurs endocriniens suspectés." }
 ];
 
-function analyser() {
-  const texte = document.getElementById("ingredientsInput").value;
+function analyser(trierParRisque = false) {
+  let texte = document.getElementById("ingredientsInput").value;
   if (!texte.trim()) return;
 
-  // Découpage intelligent sur virgule ou point-virgule hors parenthèses
+  texte = texte.replace(/^ingr[ée]dients\s*:\s*/i, "");
+  texte = texte.split(/\.\s*(?:peut contenir|traces|allerg[èe]nes)/i)[0];
+  texte = texte.replace(/’/g, "'");
+
   const items = texte.split(/[,;](?![^(]*\))/).map(i => i.trim().replace(/\.$/, '')).filter(i => i.length > 0);
   
+  let resultats = [];
+
+  items.forEach(item => {
+    const min = item.toLowerCase();
+    const trouves = baseAdditifs.filter(additif => 
+      additif.mots.some(mot => min.includes(mot))
+    );
+
+    if (trouves.length > 0) {
+      trouves.forEach(trouve => {
+        resultats.push({
+          nom: trouve.nom,
+          source: item,
+          note: trouve.note,
+          label: trouve.label,
+          info: trouve.info,
+          estAdditif: true
+        });
+      });
+    } else {
+      resultats.push({
+        nom: item,
+        source: null,
+        note: 0,
+        label: "Non classé",
+        info: "Ingrédient brut, arôme ou non répertorié comme additif.",
+        estAdditif: false
+      });
+    }
+  });
+
+  if (trierParRisque) {
+    resultats.sort((a, b) => b.note - a.note);
+  }
+
   let html = `<table>
     <thead>
       <tr>
-        <th>Ingrédient détecté</th>
+        <th>Ingrédient / Additif détecté</th>
         <th>Évaluation</th>
         <th>Détail / Observation</th>
       </tr>
     </thead>
     <tbody>`;
 
-  items.forEach(item => {
-    const min = item.toLowerCase();
-    let trouve = null;
-
-    for (const additif of baseAdditifs) {
-      if (additif.mots.some(mot => min.includes(mot))) {
-        trouve = additif;
-        break;
-      }
-    }
-
-    if (trouve) {
+  resultats.forEach(r => {
+    if (r.estAdditif) {
       html += `<tr>
-        <td><strong>${item}</strong></td>
-        <td><span class="badge note-${trouve.note}">${trouve.label}</span></td>
-        <td>${trouve.info}</td>
+        <td><strong>${r.nom}</strong><br><small style="color:#64748b">Détecté dans : ${r.source}</small></td>
+        <td><span class="badge note-${r.note}">${r.label}</span></td>
+        <td>${r.info}</td>
       </tr>`;
     } else {
       html += `<tr>
-        <td>${item}</td>
-        <td><span class="badge note-0">Non classé</span></td>
-        <td>Ingrédient simple, arôme ou non répertorié comme additif.</td>
+        <td>${r.nom}</td>
+        <td><span class="badge note-0">${r.label}</span></td>
+        <td>${r.info}</td>
       </tr>`;
     }
   });
@@ -196,8 +241,7 @@ function effacer() {
   document.getElementById("resultat").innerHTML = "";
 }
 
-// Lancer l'analyse par défaut au chargement
-window.onload = analyser;
+window.onload = () => analyser(false);
 </script>
 
 </body>
