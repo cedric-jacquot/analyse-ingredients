@@ -103,7 +103,7 @@
 
 <div class="container">
   <h2>Analyseur d'additifs (Échelle type UFC-Que Choisir)</h2>
-  <textarea id="ingredientsInput" placeholder="Collez ici la liste des ingrédients séparés par des virgules...">Eau, jus de fruits à base de concentrés 11,9% (fruits rouges 8,5% : sureau 5,2%, fraise 1,6%, groseille 1,4%, cassis 0,2%, framboise 0,1% citron), acidifiant : acide citrique, fibre alimentaire : dextrine, arôme naturel, épaississant : gomme xanthane, édulcorants : sucralose, glycosides de stéviol issus de Stevia, arôme naturel de vanille, conservateur : sorbate de potassium.</textarea>
+  <textarea id="ingredientsInput" placeholder="Collez ici la liste des ingrédients séparés par des virgules ou des points-virgules...">Eau, jus de fruits à base de concentrés 11,9% (fruits rouges 8,5% : sureau 5,2%, fraise 1,6%, groseille 1,4%, cassis 0,2%, framboise 0,1% citron) ; acidifiant : acide citrique ; fibre alimentaire : dextrine ; arôme naturel ; épaississant : gomme xanthane ; édulcorants : sucralose, glycosides de stéviol issus de Stevia ; arôme naturel de vanille ; conservateur : sorbate de potassium.</textarea>
   
   <div class="actions">
     <button onclick="analyser()">Analyser les ingrédients</button>
@@ -148,8 +148,8 @@ function analyser() {
   const texte = document.getElementById("ingredientsInput").value;
   if (!texte.trim()) return;
 
-  // Découpage intelligent qui ignore les virgules à l'intérieur des parenthèses
-  const items = texte.split(/,(?![^(]*\))/).map(i => i.trim().replace(/\.$/, '')).filter(i => i.length > 0);
+  // Découpage intelligent sur virgule ou point-virgule hors parenthèses
+  const items = texte.split(/[,;](?![^(]*\))/).map(i => i.trim().replace(/\.$/, '')).filter(i => i.length > 0);
   
   let html = `<table>
     <thead>
