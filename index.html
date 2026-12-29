@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analyseur d'Additifs</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: #f8fafc;
+    color: #1e293b;
+    margin: 0;
+    padding: 20px;
+  }
+  .container {
+    max-width: 800px;
+    margin: 0 auto;
+    background: #ffffff;
+    padding: 24px;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  }
+  h2 {
+    margin-top: 0;
+    color: #0f172a;
+    font-size: 1.4rem;
+  }
+  textarea {
+    width: 100%;
+    height: 110px;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    box-sizing: border-box;
+    resize: vertical;
+    margin-bottom: 12px;
+  }
+  textarea:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  }
+  .actions {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  button {
+    background-color: #2563eb;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+  button:hover {
+    background-color: #1d4ed8;
+  }
+  button.secondary {
+    background-color: #e2e8f0;
+    color: #334155;
+  }
+  button.secondary:hover {
+    background-color: #cbd5e1;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+  }
+  th, td {
+    text-align: left;
+    padding: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 14px;
+  }
+  th {
+    background-color: #f1f5f9;
+    color: #475569;
+    font-weight: 600;
+  }
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 12px;
+    color: white;
+  }
+  .note-1 { background-color: #16a34a; } /* Vert : Acceptable */
+  .note-2 { background-color: #eab308; color: #1e293b; } /* Jaune : Tolérable */
+  .note-3 { background-color: #ea580c; } /* Orange : Peu recommandable */
+  .note-4 { background-color: #dc2626; } /* Rouge : À éviter */
+  .note-0 { background-color: #94a3b8; } /* Gris : Non classé */
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>Analyseur d'additifs (Échelle type UFC-Que Choisir)</h2>
+  <textarea id="ingredientsInput" placeholder="Collez ici la liste des ingrédients séparés par des virgules...">Eau, jus de fruits à base de concentrés 11,9% (fruits rouges 8,5% : sureau 5,2%, fraise 1,6%, groseille 1,4%, cassis 0,2%, framboise 0,1% citron), acidifiant : acide citrique, fibre alimentaire : dextrine, arôme naturel, épaississant : gomme xanthane, édulcorants : sucralose, glycosides de stéviol issus de Stevia, arôme naturel de vanille, conservateur : sorbate de potassium.</textarea>
+  
+  <div class="actions">
+    <button onclick="analyser()">Analyser les ingrédients</button>
+    <button class="secondary" onclick="effacer()">Effacer</button>
+  </div>
+
+  <div id="resultat"></div>
+</div>
+
+<script>
+const baseAdditifs = [
+  { mots: ["acide citrique", "e330"], note: 1, label: "1 - Acceptable", info: "Acidifiant courant sans réserve particulière." },
+  { mots: ["acide ascorbique", "e300"], note: 1, label: "1 - Acceptable", info: "Vitamine C, antioxydant sans danger." },
+  { mots: ["lécithine", "e322"], note: 1, label: "1 - Acceptable", info: "Émulsifiant courant bien toléré." },
+  { mots: ["pectine", "e440"], note: 1, label: "1 - Acceptable", info: "Gélifiant naturel issu des fruits." },
+  { mots: ["carbonate de sodium", "e500"], note: 1, label: "1 - Acceptable", info: "Bicarbonate de soude, sans risque." },
+  
+  { mots: ["gomme xanthane", "e415"], note: 2, label: "2 - Tolérable", info: "Peut causer des ballonnements à forte dose." },
+  { mots: ["sorbate de potassium", "e202"], note: 2, label: "2 - Tolérable", info: "Conservateur toléré, à limiter en consommation globale." },
+  { mots: ["gomme guar", "e412"], note: 2, label: "2 - Tolérable", info: "Épaississant pouvant provoquer des troubles digestifs." },
+  { mots: ["amidon modifié", "e14"], note: 2, label: "2 - Tolérable", info: "Épaississant industriel sans toxicité avérée." },
+  { mots: ["mono- et diglycérides", "e471"], note: 2, label: "2 - Tolérable", info: "Émulsifiant suspecté d'altérer la barrière intestinale." },
+
+  { mots: ["sucralose", "e955"], note: 3, label: "3 - Peu recommandable", info: "Édulcorant intense : impact suspecté sur le microbiote et le métabolisme." },
+  { mots: ["stéviol", "stevia", "e960"], note: 3, label: "3 - Peu recommandable", info: "Édulcorant intense : aucun bénéfice prouvé, risque de dépassement de DJA." },
+  { mots: ["aspartame", "e951"], note: 3, label: "3 - Peu recommandable", info: "Édulcorant controversé, classé cancérogène possible (CIRC)." },
+  { mots: ["acésulfame", "e950"], note: 3, label: "3 - Peu recommandable", info: "Édulcorant intense déconseillé." },
+  { mots: ["carraghénane", "e407"], note: 3, label: "3 - Peu recommandable", info: "Suspecté de favoriser l'inflammation intestinale." },
+  { mots: ["carboxyméthylcellulose", "e466"], note: 3, label: "3 - Peu recommandable", info: "Émulsifiant perturbant la flore intestinale." },
+
+  { mots: ["nitrite de sodium", "e250"], note: 4, label: "4 - À éviter", info: "Favorise la formation de composés cancérogènes dans l'intestin." },
+  { mots: ["nitrate de potassium", "e252"], note: 4, label: "4 - À éviter", info: "Se transforme en nitrites dans l'organisme (risque cancérogène)." },
+  { mots: ["dioxyde de titane", "e171"], note: 4, label: "4 - À éviter", info: "Nanoparticules génotoxiques (interdit dans l'alimentation en UE)." },
+  { mots: ["tartrazine", "e102"], note: 4, label: "4 - À éviter", info: "Colorant azoïque lié à l'hyperactivité chez l'enfant." },
+  { mots: ["rouge allura", "e129"], note: 4, label: "4 - À éviter", info: "Colorant azoïque à éviter, surtout chez les enfants." },
+  { mots: ["caramel ammoniacal", "e150c", "e150d"], note: 4, label: "4 - À éviter", info: "Contient des composés potentiellement cancérogènes." },
+  { mots: ["bha", "e320", "bht", "e321"], note: 4, label: "4 - À éviter", info: "Perturbateurs endocriniens suspectés." },
+  { mots: ["sulfite", "e220", "e221", "e222", "e223", "e224"], note: 4, label: "4 - À éviter", info: "Allergène, risque élevé de dépassement de la dose tolérable." }
+];
+
+function analyser() {
+  const texte = document.getElementById("ingredientsInput").value;
+  if (!texte.trim()) return;
+
+  // Découpage intelligent qui ignore les virgules à l'intérieur des parenthèses
+  const items = texte.split(/,(?![^(]*\))/).map(i => i.trim().replace(/\.$/, '')).filter(i => i.length > 0);
+  
+  let html = `<table>
+    <thead>
+      <tr>
+        <th>Ingrédient détecté</th>
+        <th>Évaluation</th>
+        <th>Détail / Observation</th>
+      </tr>
+    </thead>
+    <tbody>`;
+
+  items.forEach(item => {
+    const min = item.toLowerCase();
+    let trouve = null;
+
+    for (const additif of baseAdditifs) {
+      if (additif.mots.some(mot => min.includes(mot))) {
+        trouve = additif;
+        break;
+      }
+    }
+
+    if (trouve) {
+      html += `<tr>
+        <td><strong>${item}</strong></td>
+        <td><span class="badge note-${trouve.note}">${trouve.label}</span></td>
+        <td>${trouve.info}</td>
+      </tr>`;
+    } else {
+      html += `<tr>
+        <td>${item}</td>
+        <td><span class="badge note-0">Non classé</span></td>
+        <td>Ingrédient simple, arôme ou non répertorié comme additif.</td>
+      </tr>`;
+    }
+  });
+
+  html += `</tbody></table>`;
+  document.getElementById("resultat").innerHTML = html;
+}
+
+function effacer() {
+  document.getElementById("ingredientsInput").value = "";
+  document.getElementById("resultat").innerHTML = "";
+}
+
+// Lancer l'analyse par défaut au chargement
+window.onload = analyser;
+</script>
+
+</body>
+</html>
